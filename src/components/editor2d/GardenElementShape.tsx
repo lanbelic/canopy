@@ -1,4 +1,4 @@
-import { Rect, Circle, Ellipse, Star, Line, Text, Group } from 'react-konva';
+import { Rect, Ellipse, Star, Line, Text, Group } from 'react-konva';
 import type Konva from 'konva';
 import type { GardenElement } from '../../types/garden';
 import { ELEMENT_DEF_MAP } from '../../constants/elements';

@@ -1,10 +1,10 @@
-import * as THREE from 'three';
+import { AmbientLight, DirectionalLight } from 'three';
 import { getSunLightPosition } from '../../utils/sunPosition';
 
-export function createSunLight(): { directional: THREE.DirectionalLight; ambient: THREE.AmbientLight } {
-  const ambient = new THREE.AmbientLight(0xffeedd, 0.4);
+export function createSunLight(): { directional: DirectionalLight; ambient: AmbientLight } {
+  const ambient = new AmbientLight(0xffeedd, 0.4);
 
-  const directional = new THREE.DirectionalLight(0xfff5e0, 1.5);
+  const directional = new DirectionalLight(0xfff5e0, 1.5);
   directional.castShadow = true;
   directional.shadow.mapSize.set(2048, 2048);
   directional.shadow.camera.near = 0.5;
@@ -20,8 +20,8 @@ export function createSunLight(): { directional: THREE.DirectionalLight; ambient
 }
 
 export function updateSunLight(
-  directional: THREE.DirectionalLight,
-  ambient: THREE.AmbientLight,
+  directional: DirectionalLight,
+  ambient: AmbientLight,
   lat: number,
   lng: number,
   date: string,

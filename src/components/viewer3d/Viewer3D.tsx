@@ -1,5 +1,16 @@
 import { useEffect, useRef, useState } from 'react';
-import * as THREE from 'three';
+import {
+  Fog,
+  Mesh,
+  MeshLambertMaterial,
+  PCFSoftShadowMap,
+  PerspectiveCamera,
+  PlaneGeometry,
+  Scene,
+  WebGLRenderer,
+  type AmbientLight,
+  type DirectionalLight,
+} from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { useGardenStore } from '../../store/useGardenStore';
 import { createSunLight, updateSunLight } from './SunLight';
@@ -8,12 +19,12 @@ import { SunControls3D } from './SunControls3D';
 
 export function Viewer3D() {
   const containerRef = useRef<HTMLDivElement>(null);
-  const rendererRef = useRef<THREE.WebGLRenderer | null>(null);
-  const sceneRef = useRef<THREE.Scene | null>(null);
-  const cameraRef = useRef<THREE.PerspectiveCamera | null>(null);
+  const rendererRef = useRef<WebGLRenderer | null>(null);
+  const sceneRef = useRef<Scene | null>(null);
+  const cameraRef = useRef<PerspectiveCamera | null>(null);
   const controlsRef = useRef<OrbitControls | null>(null);
-  const directionalRef = useRef<THREE.DirectionalLight | null>(null);
-  const ambientRef = useRef<THREE.AmbientLight | null>(null);
+  const directionalRef = useRef<DirectionalLight | null>(null);
+  const ambientRef = useRef<AmbientLight | null>(null);
   const frameRef = useRef<number | null>(null);
 
   const [sunInfo, setSunInfo] = useState({ azimuthDeg: 180, altitudeDeg: 45 });
@@ -28,20 +39,20 @@ export function Viewer3D() {
     const container = containerRef.current;
     if (!container) return;
 
-    const renderer = new THREE.WebGLRenderer({ antialias: true });
+    const renderer = new WebGLRenderer({ antialias: true });
     renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
     renderer.shadowMap.enabled = true;
-    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    renderer.shadowMap.type = PCFSoftShadowMap;
     renderer.setSize(container.clientWidth, container.clientHeight);
     renderer.setClearColor(0x87ceeb); // sky blue
     container.appendChild(renderer.domElement);
     rendererRef.current = renderer;
 
-    const scene = new THREE.Scene();
-    scene.fog = new THREE.Fog(0x87ceeb, 80, 200);
+    const scene = new Scene();
+    scene.fog = new Fog(0x87ceeb, 80, 200);
     sceneRef.current = scene;
 
-    const camera = new THREE.PerspectiveCamera(
+    const camera = new PerspectiveCamera(
       60,
       container.clientWidth / container.clientHeight,
       0.1,
@@ -65,9 +76,9 @@ export function Viewer3D() {
     scene.add(directional, directional.target, ambient);
 
     // Ground plane
-    const groundGeo = new THREE.PlaneGeometry(200, 200);
-    const groundMat = new THREE.MeshLambertMaterial({ color: 0x8ab86e });
-    const ground = new THREE.Mesh(groundGeo, groundMat);
+    const groundGeo = new PlaneGeometry(200, 200);
+    const groundMat = new MeshLambertMaterial({ color: 0x8ab86e });
+    const ground = new Mesh(groundGeo, groundMat);
     ground.rotation.x = -Math.PI / 2;
     ground.receiveShadow = true;
     ground.userData.isGround = true;

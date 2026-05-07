@@ -1,13 +1,15 @@
-import { useState } from 'react';
+import { lazy, Suspense, useState } from 'react';
 import type { ProjectConfig } from '../../types/garden';
 import { useGardenStore } from '../../store/useGardenStore';
-import { LocationPicker } from './LocationPicker';
 import { NorthOrientationPicker } from './NorthOrientationPicker';
 
 type Step = 'name' | 'location' | 'north' | 'boundary';
 
 const STEPS: Step[] = ['name', 'location', 'north', 'boundary'];
 const STEP_LABELS = ['Project', 'Location', 'Orientation', 'Boundary'];
+const LocationPicker = lazy(() =>
+  import('./LocationPicker').then((module) => ({ default: module.LocationPicker }))
+);
 
 export function SetupScreen() {
   const setProject = useGardenStore((s) => s.setProject);
@@ -104,7 +106,9 @@ export function SetupScreen() {
           {step === 'location' && (
             <div className="space-y-3">
               <h2 className="text-lg font-semibold text-gray-800">Garden Location</h2>
-              <LocationPicker value={location} onChange={setLocation} />
+              <Suspense fallback={<div className="h-52 rounded-lg bg-green-50" />}>
+                <LocationPicker value={location} onChange={setLocation} />
+              </Suspense>
             </div>
           )}
 

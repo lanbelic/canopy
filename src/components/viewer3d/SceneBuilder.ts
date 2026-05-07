@@ -1,28 +1,40 @@
-import * as THREE from 'three';
+import {
+  BoxGeometry,
+  ConeGeometry,
+  CylinderGeometry,
+  ExtrudeGeometry,
+  Group,
+  Mesh,
+  MeshLambertMaterial,
+  Shape,
+  SphereGeometry,
+  type Object3D,
+  type Scene,
+} from 'three';
 import type { GardenElement } from '../../types/garden';
 import { ELEMENT_DEF_MAP } from '../../constants/elements';
 
-const MATERIAL_CACHE = new Map<string, THREE.MeshLambertMaterial>();
+const MATERIAL_CACHE = new Map<string, MeshLambertMaterial>();
 
-function getMaterial(color: string, transparent = false, opacity = 1): THREE.MeshLambertMaterial {
+function getMaterial(color: string, transparent = false, opacity = 1): MeshLambertMaterial {
   const key = `${color}_${transparent}_${opacity}`;
   if (!MATERIAL_CACHE.has(key)) {
-    MATERIAL_CACHE.set(key, new THREE.MeshLambertMaterial({ color, transparent, opacity }));
+    MATERIAL_CACHE.set(key, new MeshLambertMaterial({ color, transparent, opacity }));
   }
   return MATERIAL_CACHE.get(key)!;
 }
 
-function setMeshShadow(obj: THREE.Object3D, cast = true, receive = true) {
+function setMeshShadow(obj: Object3D, cast = true, receive = true) {
   obj.traverse((child) => {
-    if (child instanceof THREE.Mesh) {
+    if (child instanceof Mesh) {
       child.castShadow = cast;
       child.receiveShadow = receive;
     }
   });
 }
 
-function buildTree(el: GardenElement, color: string): THREE.Group {
-  const group = new THREE.Group();
+function buildTree(el: GardenElement, color: string): Group {
+  const group = new Group();
   const h = el.height3d;
   const rx = el.width / 2;
   const rz = el.depth / 2;
@@ -30,16 +42,16 @@ function buildTree(el: GardenElement, color: string): THREE.Group {
   const trunkH = h * 0.35;
   const trunkR = Math.max(0.08, r * 0.12);
 
-  const trunk = new THREE.Mesh(
-    new THREE.CylinderGeometry(trunkR * 0.7, trunkR, trunkH, 8),
+  const trunk = new Mesh(
+    new CylinderGeometry(trunkR * 0.7, trunkR, trunkH, 8),
     getMaterial('#8B5E3C')
   );
   trunk.position.y = trunkH / 2;
 
   // Ellipsoidal canopy — scale sphere by actual width/depth
   const canopyR = r * 0.85;
-  const canopy = new THREE.Mesh(
-    new THREE.SphereGeometry(canopyR, 16, 12),
+  const canopy = new Mesh(
+    new SphereGeometry(canopyR, 16, 12),
     getMaterial(color)
   );
   canopy.scale.set(rx / r, 1, rz / r); // stretch to match footprint
@@ -49,21 +61,21 @@ function buildTree(el: GardenElement, color: string): THREE.Group {
   return group;
 }
 
-function buildConifer(el: GardenElement, color: string): THREE.Group {
-  const group = new THREE.Group();
+function buildConifer(el: GardenElement, color: string): Group {
+  const group = new Group();
   const h = el.height3d;
   const rx = el.width / 2;
   const rz = el.depth / 2;
   const r = Math.max(rx, rz);
 
-  const trunk = new THREE.Mesh(
-    new THREE.CylinderGeometry(0.08, 0.12, h * 0.2, 6),
+  const trunk = new Mesh(
+    new CylinderGeometry(0.08, 0.12, h * 0.2, 6),
     getMaterial('#8B5E3C')
   );
   trunk.position.y = h * 0.1;
 
-  const cone = new THREE.Mesh(
-    new THREE.ConeGeometry(r, h * 0.9, 8),
+  const cone = new Mesh(
+    new ConeGeometry(r, h * 0.9, 8),
     getMaterial(color)
   );
   cone.scale.set(rx / r, 1, rz / r);
@@ -74,22 +86,22 @@ function buildConifer(el: GardenElement, color: string): THREE.Group {
 }
 
 /** Very narrow columnar / fastigiate tree — cylinder topped with a tall thin cone */
-function buildColumnarTree(el: GardenElement, color: string): THREE.Group {
-  const group = new THREE.Group();
+function buildColumnarTree(el: GardenElement, color: string): Group {
+  const group = new Group();
   const h = el.height3d;
   const rx = el.width / 2;
   const rz = el.depth / 2;
   const r = Math.max(0.1, Math.max(rx, rz));
 
-  const trunk = new THREE.Mesh(
-    new THREE.CylinderGeometry(r * 0.3, r * 0.4, h * 0.15, 6),
+  const trunk = new Mesh(
+    new CylinderGeometry(r * 0.3, r * 0.4, h * 0.15, 6),
     getMaterial('#8B5E3C')
   );
   trunk.position.y = h * 0.075;
 
   // Narrow elongated cone for columnar crown
-  const cone = new THREE.Mesh(
-    new THREE.ConeGeometry(r, h * 0.88, 8),
+  const cone = new Mesh(
+    new ConeGeometry(r, h * 0.88, 8),
     getMaterial(color)
   );
   cone.scale.set(rx / r, 1, rz / r);
@@ -99,8 +111,8 @@ function buildColumnarTree(el: GardenElement, color: string): THREE.Group {
   return group;
 }
 
-function buildPergola(el: GardenElement, color: string): THREE.Group {
-  const group = new THREE.Group();
+function buildPergola(el: GardenElement, color: string): Group {
+  const group = new Group();
   const w = el.width;
   const d = el.depth;
   const h = el.height3d;
@@ -115,8 +127,8 @@ function buildPergola(el: GardenElement, color: string): THREE.Group {
     [w - postR, 0, d - postR],
   ];
   posts.forEach(([px, , pz]) => {
-    const post = new THREE.Mesh(
-      new THREE.BoxGeometry(postR * 2, h, postR * 2),
+    const post = new Mesh(
+      new BoxGeometry(postR * 2, h, postR * 2),
       getMaterial(color)
     );
     post.position.set(px, h / 2, pz);
@@ -125,8 +137,8 @@ function buildPergola(el: GardenElement, color: string): THREE.Group {
 
   // 2 beams along depth
   [postR, w - postR].forEach((bx) => {
-    const beam = new THREE.Mesh(
-      new THREE.BoxGeometry(postR * 2, beamH, d),
+    const beam = new Mesh(
+      new BoxGeometry(postR * 2, beamH, d),
       getMaterial(color)
     );
     beam.position.set(bx, h - beamH / 2, d / 2);
@@ -136,8 +148,8 @@ function buildPergola(el: GardenElement, color: string): THREE.Group {
   // Cross-slats
   const nSlats = Math.max(2, Math.round(w / 0.4));
   for (let i = 0; i <= nSlats; i++) {
-    const slat = new THREE.Mesh(
-      new THREE.BoxGeometry(w, beamH * 0.6, postR),
+    const slat = new Mesh(
+      new BoxGeometry(w, beamH * 0.6, postR),
       getMaterial(color)
     );
     slat.position.set(w / 2, h - beamH * 0.3, (d / nSlats) * i);
@@ -147,19 +159,19 @@ function buildPergola(el: GardenElement, color: string): THREE.Group {
   return group;
 }
 
-function buildParasol(el: GardenElement, color: string): THREE.Group {
-  const group = new THREE.Group();
+function buildParasol(el: GardenElement, color: string): Group {
+  const group = new Group();
   const h = el.height3d;
   const r = Math.max(el.width, el.depth) / 2;
 
-  const pole = new THREE.Mesh(
-    new THREE.CylinderGeometry(0.04, 0.04, h, 6),
+  const pole = new Mesh(
+    new CylinderGeometry(0.04, 0.04, h, 6),
     getMaterial('#888')
   );
   pole.position.y = h / 2;
 
-  const canopy = new THREE.Mesh(
-    new THREE.ConeGeometry(r, h * 0.3, 16, 1, true),
+  const canopy = new Mesh(
+    new ConeGeometry(r, h * 0.3, 16, 1, true),
     getMaterial(color)
   );
   canopy.position.y = h - h * 0.15;
@@ -168,34 +180,34 @@ function buildParasol(el: GardenElement, color: string): THREE.Group {
   return group;
 }
 
-function buildCylinder(el: GardenElement, color: string): THREE.Mesh {
+function buildCylinder(el: GardenElement, color: string): Mesh {
   const r = Math.max(el.width, el.depth) / 2;
-  return new THREE.Mesh(
-    new THREE.CylinderGeometry(r, r, Math.max(0.01, el.height3d), 32),
+  return new Mesh(
+    new CylinderGeometry(r, r, Math.max(0.01, el.height3d), 32),
     getMaterial(color)
   );
 }
 
-function buildPolygon(el: GardenElement, color: string): THREE.Mesh | null {
+function buildPolygon(el: GardenElement, color: string): Mesh | null {
   if (!el.points || el.points.length < 4) return null;
-  const shape = new THREE.Shape();
+  const shape = new Shape();
   shape.moveTo(el.points[0], el.points[1]);
   for (let i = 2; i < el.points.length; i += 2) {
     shape.lineTo(el.points[i], el.points[i + 1]);
   }
   shape.closePath();
-  const geo = new THREE.ExtrudeGeometry(shape, { depth: el.height3d, bevelEnabled: false });
+  const geo = new ExtrudeGeometry(shape, { depth: el.height3d, bevelEnabled: false });
   // ExtrudeGeometry extrudes along Z; rotate so Y is up
   geo.rotateX(-Math.PI / 2);
-  return new THREE.Mesh(geo, getMaterial(color));
+  return new Mesh(geo, getMaterial(color));
 }
 
-export function buildElementMesh(el: GardenElement): THREE.Object3D | null {
+export function buildElementMesh(el: GardenElement): Object3D | null {
   const def = ELEMENT_DEF_MAP.get(el.type);
   if (!def) return null;
   const color = el.colorOverride ?? def.color;
 
-  const obj: THREE.Object3D | null = (() => {
+  const obj: Object3D | null = (() => {
     switch (el.type) {
     case 'tree_large':
     case 'tree_medium':
@@ -207,11 +219,11 @@ export function buildElementMesh(el: GardenElement): THREE.Object3D | null {
     case 'tree_fastigiate':
       return buildColumnarTree(el, color);
     case 'bamboo': {
-      const group = new THREE.Group();
+      const group = new Group();
       const cols = Math.max(1, Math.round(el.width / 0.25));
       for (let i = 0; i < cols; i++) {
-        const stalk = new THREE.Mesh(
-          new THREE.CylinderGeometry(0.04, 0.05, el.height3d, 5),
+        const stalk = new Mesh(
+          new CylinderGeometry(0.04, 0.05, el.height3d, 5),
           getMaterial(color)
         );
         stalk.position.set((i / cols) * el.width + 0.1, el.height3d / 2, el.depth / 2);
@@ -233,8 +245,8 @@ export function buildElementMesh(el: GardenElement): THREE.Object3D | null {
     case 'circle': {
       const mesh = buildCylinder(el, color);
       if (el.type === 'pond') {
-        (mesh.material as THREE.MeshLambertMaterial).transparent = true;
-        (mesh.material as THREE.MeshLambertMaterial).opacity = 0.75;
+        (mesh.material as MeshLambertMaterial).transparent = true;
+        (mesh.material as MeshLambertMaterial).opacity = 0.75;
       }
       return mesh;
     }
@@ -242,8 +254,8 @@ export function buildElementMesh(el: GardenElement): THREE.Object3D | null {
       return buildPolygon(el, color);
     default: {
       // Default: box
-      const geo = new THREE.BoxGeometry(el.width, Math.max(0.01, el.height3d), el.depth);
-      return new THREE.Mesh(geo, getMaterial(color));
+      const geo = new BoxGeometry(el.width, Math.max(0.01, el.height3d), el.depth);
+      return new Mesh(geo, getMaterial(color));
     }
     }
   })();
@@ -251,7 +263,7 @@ export function buildElementMesh(el: GardenElement): THREE.Object3D | null {
   if (!obj) return null;
 
   // Position: center of element on ground
-  const isGroup = obj instanceof THREE.Group;
+  const isGroup = obj instanceof Group;
   const isExtruded = el.type === 'polygon';
 
   if (!isGroup && !isExtruded) {
@@ -269,9 +281,9 @@ export function buildElementMesh(el: GardenElement): THREE.Object3D | null {
   return obj;
 }
 
-export function rebuildScene(scene: THREE.Scene, elements: GardenElement[]) {
+export function rebuildScene(scene: Scene, elements: GardenElement[]) {
   // Remove all garden element objects
-  const toRemove: THREE.Object3D[] = [];
+  const toRemove: Object3D[] = [];
   scene.traverse((obj) => {
     if (obj.userData.isGardenElement) toRemove.push(obj);
   });
