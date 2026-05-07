@@ -24,7 +24,9 @@ function setMeshShadow(obj: THREE.Object3D, cast = true, receive = true) {
 function buildTree(el: GardenElement, color: string): THREE.Group {
   const group = new THREE.Group();
   const h = el.height3d;
-  const r = Math.max(el.width, el.depth) / 2;
+  const rx = el.width / 2;
+  const rz = el.depth / 2;
+  const r = Math.max(rx, rz); // use max for trunk sizing
   const trunkH = h * 0.35;
   const trunkR = Math.max(0.08, r * 0.12);
 
@@ -34,10 +36,13 @@ function buildTree(el: GardenElement, color: string): THREE.Group {
   );
   trunk.position.y = trunkH / 2;
 
+  // Ellipsoidal canopy — scale sphere by actual width/depth
+  const canopyR = r * 0.85;
   const canopy = new THREE.Mesh(
-    new THREE.SphereGeometry(r * 0.85, 16, 12),
+    new THREE.SphereGeometry(canopyR, 16, 12),
     getMaterial(color)
   );
+  canopy.scale.set(rx / r, 1, rz / r); // stretch to match footprint
   canopy.position.y = trunkH + r * 0.6;
 
   group.add(trunk, canopy);
@@ -47,7 +52,9 @@ function buildTree(el: GardenElement, color: string): THREE.Group {
 function buildConifer(el: GardenElement, color: string): THREE.Group {
   const group = new THREE.Group();
   const h = el.height3d;
-  const r = Math.max(el.width, el.depth) / 2;
+  const rx = el.width / 2;
+  const rz = el.depth / 2;
+  const r = Math.max(rx, rz);
 
   const trunk = new THREE.Mesh(
     new THREE.CylinderGeometry(0.08, 0.12, h * 0.2, 6),
@@ -59,7 +66,34 @@ function buildConifer(el: GardenElement, color: string): THREE.Group {
     new THREE.ConeGeometry(r, h * 0.9, 8),
     getMaterial(color)
   );
+  cone.scale.set(rx / r, 1, rz / r);
   cone.position.y = h * 0.2 + h * 0.45;
+
+  group.add(trunk, cone);
+  return group;
+}
+
+/** Very narrow columnar / fastigiate tree — cylinder topped with a tall thin cone */
+function buildColumnarTree(el: GardenElement, color: string): THREE.Group {
+  const group = new THREE.Group();
+  const h = el.height3d;
+  const rx = el.width / 2;
+  const rz = el.depth / 2;
+  const r = Math.max(0.1, Math.max(rx, rz));
+
+  const trunk = new THREE.Mesh(
+    new THREE.CylinderGeometry(r * 0.3, r * 0.4, h * 0.15, 6),
+    getMaterial('#8B5E3C')
+  );
+  trunk.position.y = h * 0.075;
+
+  // Narrow elongated cone for columnar crown
+  const cone = new THREE.Mesh(
+    new THREE.ConeGeometry(r, h * 0.88, 8),
+    getMaterial(color)
+  );
+  cone.scale.set(rx / r, 1, rz / r);
+  cone.position.y = h * 0.15 + h * 0.44;
 
   group.add(trunk, cone);
   return group;
@@ -169,6 +203,9 @@ export function buildElementMesh(el: GardenElement): THREE.Object3D | null {
       return buildTree(el, color);
     case 'conifer':
       return buildConifer(el, color);
+    case 'tree_columnar':
+    case 'tree_fastigiate':
+      return buildColumnarTree(el, color);
     case 'bamboo': {
       const group = new THREE.Group();
       const cols = Math.max(1, Math.round(el.width / 0.25));

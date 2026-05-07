@@ -43,19 +43,48 @@ function NumInput({ label, value, onChange, suffix, min = 0.01 }: NumInputProps)
 }
 
 export function PropertiesPanel() {
-  const { elements, selectedIds, updateElement, deleteSelected, duplicateElement, project } = useGardenStore();
+  const { elements, selectedIds, updateElement, deleteSelected, duplicateElement, project, setBoundary } = useGardenStore();
   const units = project?.units ?? 'metric';
   const u = unitLabel(units);
 
   if (selectedIds.length === 0) {
+    const boundary = project?.boundary;
     return (
       <div className="w-60 bg-white border-l border-gray-200 flex flex-col h-full overflow-hidden">
-        <div className="p-4 border-b border-gray-100">
+        <div className="p-3 border-b border-gray-100">
           <h3 className="text-xs font-semibold text-gray-500 uppercase tracking-wide">Properties</h3>
         </div>
-        <div className="flex-1 flex items-center justify-center">
-          <p className="text-xs text-gray-400 text-center px-4">Select an element to edit its properties</p>
-        </div>
+        {boundary?.type === 'rectangle' ? (
+          <div className="p-3 space-y-3">
+            <p className="text-xs font-medium text-gray-600 flex items-center gap-1">
+              <span>🟩</span> Garden Boundary
+            </p>
+            <div className="grid grid-cols-2 gap-2">
+              <NumInput
+                label="Width"
+                value={metersToDisplay(boundary.width ?? 10, units)}
+                onChange={(v) => setBoundary({ width: Math.max(0.5, displayToMeters(v, units)) })}
+                suffix={u}
+              />
+              <NumInput
+                label="Depth"
+                value={metersToDisplay(boundary.height ?? 8, units)}
+                onChange={(v) => setBoundary({ height: Math.max(0.5, displayToMeters(v, units)) })}
+                suffix={u}
+              />
+            </div>
+            <p className="text-xs text-gray-400">
+              Area: {Math.round((boundary.width ?? 10) * (boundary.height ?? 8))} m²
+            </p>
+            <p className="text-xs text-gray-400 leading-relaxed">
+              Drag the green handles on the canvas boundary to resize, or type values above.
+            </p>
+          </div>
+        ) : (
+          <div className="flex-1 flex items-center justify-center">
+            <p className="text-xs text-gray-400 text-center px-4">Select an element to edit its properties</p>
+          </div>
+        )}
       </div>
     );
   }

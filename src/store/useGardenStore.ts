@@ -1,5 +1,5 @@
 import { create } from 'zustand';
-import type { GardenState, GardenElement, ElementType, ProjectConfig, SunConfig } from '../types/garden';
+import type { GardenState, GardenElement, ElementType, ProjectConfig, SunConfig, BoundaryConfig } from '../types/garden';
 import { createGardenElement } from '../utils/elementDefaults';
 
 const today = new Date().toISOString().slice(0, 10);
@@ -16,6 +16,7 @@ interface GardenStore extends GardenState {
 
   // Project
   setProject: (project: ProjectConfig) => void;
+  setBoundary: (patch: Partial<BoundaryConfig>) => void;
 
   // Elements
   addElement: (type: ElementType, x?: number, y?: number) => GardenElement;
@@ -76,6 +77,12 @@ export const useGardenStore = create<GardenStore>((set, get) => ({
   _historyIndex: 0,
 
   setProject: (project) => set({ project }),
+  setBoundary: (patch) => set((s) => ({
+    project: s.project ? {
+      ...s.project,
+      boundary: s.project.boundary ? { ...s.project.boundary, ...patch } : null,
+    } : null,
+  })),
 
   addElement: (type, x = 1, y = 1) => {
     const el = createGardenElement(type, x, y);

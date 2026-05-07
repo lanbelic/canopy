@@ -7,7 +7,7 @@ export type ElementType =
   | 'bike_storage' | 'cold_frame' | 'sandbox' | 'trampoline' | 'play_structure'
   | 'step' | 'retaining_wall'
   // Trees & Plants
-  | 'tree_large' | 'tree_medium' | 'tree_small' | 'conifer' | 'tall_hedge'
+  | 'tree_large' | 'tree_medium' | 'tree_small' | 'conifer' | 'tree_columnar' | 'tree_fastigiate' | 'tall_hedge'
   | 'bamboo' | 'rose_arch' | 'shrub' | 'flower_bed' | 'veg_patch'
   // Furniture
   | 'table' | 'chair' | 'sun_lounger' | 'parasol' | 'bbq' | 'fire_pit'

@@ -1,5 +1,5 @@
 import { useRef, useCallback, useState, useEffect } from 'react';
-import { Stage, Layer, Rect, Line, Text } from 'react-konva';
+import { Stage, Layer, Rect, Line, Text, Circle } from 'react-konva';
 import type Konva from 'konva';
 import { CompassOverlay } from './CompassOverlay';
 import { useGardenStore } from '../../store/useGardenStore';
@@ -34,6 +34,7 @@ export function Editor2D() {
     elements, selectedIds, showGrid, showLabels, snapToGrid, project,
     selectElement, toggleSelectElement, clearSelection,
     updateElement, pixelsPerMeter, setPan, panX, panY, setPixelsPerMeter,
+    setBoundary,
   } = useGardenStore();
 
   const { containerRef, width, height } = useCanvasSize();
@@ -144,15 +145,90 @@ export function Editor2D() {
 
   // Garden boundary
   const boundary = project?.boundary;
+  const bw = (boundary?.width ?? 10) * ppm;
+  const bh = (boundary?.height ?? 8) * ppm;
+
   const boundaryEl = boundary ? (
     <Rect
       x={panX} y={panY}
-      width={(boundary.width ?? 10) * ppm}
-      height={(boundary.height ?? 8) * ppm}
+      width={bw} height={bh}
       fill="rgba(255,255,255,0.45)"
       stroke="#4ade80" strokeWidth={2} dash={[8, 4]} listening={false}
     />
   ) : null;
+
+  // Boundary resize handles: right-edge, bottom-edge, corner
+  const boundaryHandles = useCallback(() => {
+    if (!boundary || boundary.type !== 'rectangle') return null;
+    const H = 5; // handle radius px
+    const snap = (v: number) => Math.max(0.5, Math.round(v * 10) / 10);
+
+    const handleStyle = {
+      radius: H,
+      fill: 'white',
+      stroke: '#22c55e',
+      strokeWidth: 1.5,
+    };
+
+    const onCursorSet = (cursor: string) => (e: Konva.KonvaEventObject<MouseEvent>) => {
+      e.target.getStage()!.container().style.cursor = cursor;
+    };
+    const onCursorReset = (e: Konva.KonvaEventObject<MouseEvent>) => {
+      e.target.getStage()!.container().style.cursor = 'crosshair';
+    };
+
+    return [
+      // Right-edge midpoint — resize width
+      <Circle
+        key="bh-right"
+        {...handleStyle}
+        x={panX + bw} y={panY + bh / 2}
+        draggable
+        dragBoundFunc={(pos) => ({ x: pos.x, y: panY + bh / 2 })}
+        onMouseEnter={onCursorSet('ew-resize')}
+        onMouseLeave={onCursorReset}
+        onDragMove={(e) => setBoundary({ width: snap((e.target.x() - panX) / ppm) })}
+        onDragEnd={(e) => { setBoundary({ width: snap((e.target.x() - panX) / ppm) }); e.target.getStage()!.container().style.cursor = 'crosshair'; }}
+      />,
+      // Bottom-edge midpoint — resize height
+      <Circle
+        key="bh-bottom"
+        {...handleStyle}
+        x={panX + bw / 2} y={panY + bh}
+        draggable
+        dragBoundFunc={(pos) => ({ x: panX + bw / 2, y: pos.y })}
+        onMouseEnter={onCursorSet('ns-resize')}
+        onMouseLeave={onCursorReset}
+        onDragMove={(e) => setBoundary({ height: snap((e.target.y() - panY) / ppm) })}
+        onDragEnd={(e) => { setBoundary({ height: snap((e.target.y() - panY) / ppm) }); e.target.getStage()!.container().style.cursor = 'crosshair'; }}
+      />,
+      // Bottom-right corner — resize both
+      <Circle
+        key="bh-corner"
+        {...handleStyle}
+        radius={H + 1}
+        fill="#22c55e"
+        stroke="white"
+        x={panX + bw} y={panY + bh}
+        draggable
+        onMouseEnter={onCursorSet('nwse-resize')}
+        onMouseLeave={onCursorReset}
+        onDragMove={(e) => {
+          setBoundary({
+            width: snap((e.target.x() - panX) / ppm),
+            height: snap((e.target.y() - panY) / ppm),
+          });
+        }}
+        onDragEnd={(e) => {
+          setBoundary({
+            width: snap((e.target.x() - panX) / ppm),
+            height: snap((e.target.y() - panY) / ppm),
+          });
+          e.target.getStage()!.container().style.cursor = 'crosshair';
+        }}
+      />,
+    ];
+  }, [boundary, panX, panY, bw, bh, ppm, setBoundary]);
 
   const handleDragEnd = useCallback((id: string, screenX: number, screenY: number) => {
     let worldX = (screenX - panX) / ppm;
@@ -255,6 +331,9 @@ export function Editor2D() {
 
           {/* Ruler labels */}
           <Layer listening={false}>{rulerLabels()}</Layer>
+
+          {/* Boundary resize handles — on top of everything */}
+          <Layer>{boundaryHandles()}</Layer>
         </Stage>
 
         <CompassOverlay northAngle={northAngle} />

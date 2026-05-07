@@ -1,4 +1,4 @@
-import { Rect, Circle, Line, Text, Group } from 'react-konva';
+import { Rect, Circle, Ellipse, Star, Line, Text, Group } from 'react-konva';
 import type Konva from 'konva';
 import type { GardenElement } from '../../types/garden';
 import { ELEMENT_DEF_MAP } from '../../constants/elements';
@@ -29,7 +29,6 @@ export function GardenElementShape({ element: el, isSelected, showLabel, onClick
     id: el.id,
     onClick,
     onDragEnd: (e: Konva.KonvaEventObject<DragEvent>) => {
-      // For shapes positioned at center (cx, cy), e.target.x() returns center.
       const newCenterX = e.target.x();
       const newCenterY = e.target.y();
       onDragEnd(newCenterX - pw / 2, newCenterY - ph / 2);
@@ -79,25 +78,53 @@ export function GardenElementShape({ element: el, isSelected, showLabel, onClick
   if (def.shape === 'circle') {
     const rx = pw / 2;
     const ry = ph / 2;
+    // smallest radius drives inner details
+    const rMin = Math.min(rx, ry);
 
-    return (
-      <Group>
-        {(el.type === 'tree_large' || el.type === 'tree_medium' || el.type === 'tree_small') ? (
+    // Broad-canopy deciduous trees → Ellipse with inner shadow dot
+    if (el.type === 'tree_large' || el.type === 'tree_medium' || el.type === 'tree_small') {
+      return (
+        <Group>
           <Group {...dragProps} x={cx} y={cy}>
-            <Circle radius={rx} fill={fill} {...strokeProps} />
-            <Circle radius={rx * 0.28} fill="rgba(0,0,0,0.25)" listening={false} />
+            <Ellipse radiusX={rx} radiusY={ry} fill={fill} {...strokeProps} />
+            <Ellipse radiusX={rMin * 0.28} radiusY={rMin * 0.28} fill="rgba(0,0,0,0.22)" listening={false} />
           </Group>
-        ) : (
-          <Circle
+          {labelNode}
+        </Group>
+      );
+    }
+
+    // Narrow conifers / columnar / fastigiate → star asterisk (conifer top-view symbol)
+    if (el.type === 'conifer' || el.type === 'tree_columnar' || el.type === 'tree_fastigiate') {
+      return (
+        <Group>
+          <Star
             {...dragProps}
-            x={cx}
-            y={cy}
-            radius={rx}
+            x={cx} y={cy}
+            numPoints={el.type === 'tree_fastigiate' ? 8 : 6}
+            innerRadius={rMin * 0.35}
+            outerRadius={rMin}
             scaleY={rx > 0 ? ry / rx : 1}
             fill={fill}
             {...strokeProps}
+            rotation={el.rotation}
           />
-        )}
+          {labelNode}
+        </Group>
+      );
+    }
+
+    // Generic circle/ellipse (pond, shrub, parasol, fire_pit, hot_tub, etc.)
+    return (
+      <Group>
+        <Ellipse
+          {...dragProps}
+          x={cx} y={cy}
+          radiusX={rx}
+          radiusY={ry}
+          fill={fill}
+          {...strokeProps}
+        />
         {labelNode}
       </Group>
     );
